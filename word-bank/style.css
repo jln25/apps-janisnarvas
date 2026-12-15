@@ -327,6 +327,108 @@ h2, h3 { margin: 0; line-height: 1.2; }
 
 /* ---------- Toast ---------- */
 
+/* ---------- Shortlist tray ----------
+   Pinned to the foot of the viewport rather than placed in the flow, because
+   the job it serves is collecting words while scrolling a long list of them.
+   It is only in the DOM once it holds something, so an untouched page is
+   exactly as it was. */
+.wb-shortlist {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+}
+
+.wb-shortlist-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.wb-shortlist-label {
+  flex: none;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* The words take the slack and scroll inside the tray, so a long shortlist
+   grows sideways rather than pushing the buttons off the row. */
+.shortlist-row {
+  flex: 1;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.shortlist-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 4px 4px 4px 12px;
+  font-size: 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+}
+
+.shortlist-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.shortlist-remove:hover {
+  background: var(--color-hover);
+  color: var(--color-hover-text);
+}
+
+.wb-shortlist-actions {
+  flex: none;
+  display: flex;
+  gap: 12px;
+}
+
+/* Reserves room so the tray never sits on top of the last card, and lifts the
+   copy toast clear of it. */
+body.has-shortlist .wb { padding-bottom: 96px; }
+body.has-shortlist .wb-toast { bottom: 96px; }
+
+@media (max-width: 640px) {
+  .wb-shortlist-inner { padding: 10px 16px; gap: 10px; flex-wrap: wrap; }
+  .wb-shortlist-label { width: 100%; }
+  /* The chips scroll under the actions on this row, so the actions carry the
+     tray's own background and sit the words clear of them. */
+  .wb-shortlist-actions {
+    padding-left: 10px;
+    background: var(--color-surface);
+  }
+  body.has-shortlist .wb { padding-bottom: 150px; }
+  body.has-shortlist .wb-toast { bottom: 150px; }
+}
+
 .wb-toast {
   position: fixed;
   left: 50%;

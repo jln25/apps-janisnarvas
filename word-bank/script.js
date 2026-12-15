@@ -49,6 +49,7 @@
     noMatchText: $('no-match-text'),
     dmBtn: $('datamuse-btn'),
     dmResults: $('datamuse-results'),
+    shortlist: $('shortlist'),
     toast: $('toast'),
   };
 
@@ -100,7 +101,7 @@
     toastTimer = setTimeout(() => { els.toast.hidden = true; }, 1800);
   }
 
-  async function copy(text) {
+  async function copy(text, pin = true) {
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -115,6 +116,61 @@
       ta.remove();
     }
     toast(`Copied “${text}”`);
+    if (pin) addToShortlist(text);
+  }
+
+  /* ---------- Shortlist ----------
+     Copying one word at a time suits picking a single headline, but the usual
+     job is weighing four or five candidates against each other across moods
+     and sections. Every copy drops the word into a tray at the foot of the
+     page, so they can be taken together at the end.
+
+     Copying is still what a chip click does -- the tray is a record of it,
+     not a new thing to learn. Nothing is written to storage: this file stores
+     nothing, and a shortlist is not worth being the exception. */
+
+  const shortlist = [];
+
+  function addToShortlist(word) {
+    // Case-insensitive, because the same word can appear capitalised
+    // differently in two lists.
+    if (shortlist.some((w) => w.toLowerCase() === word.toLowerCase())) return;
+    shortlist.push(word);
+    renderShortlist();
+  }
+
+  function renderShortlist() {
+    if (!shortlist.length) {
+      els.shortlist.hidden = true;
+      els.shortlist.replaceChildren();
+      document.body.classList.remove('has-shortlist');
+      return;
+    }
+
+    const chips = shortlist.map((word) => el('li', { class: 'shortlist-item' }, [
+      el('span', { class: 'shortlist-word', text: word }),
+      el('button', {
+        type: 'button',
+        class: 'shortlist-remove',
+        'data-unpin': word,
+        'aria-label': `Remove ${word} from the shortlist`,
+        text: '\u00d7',
+      }),
+    ]));
+
+    els.shortlist.replaceChildren(
+      el('div', { class: 'wb-shortlist-inner' }, [
+        el('p', { class: 'wb-shortlist-label', text: `Shortlist (${shortlist.length})` }),
+        el('ul', { class: 'chip-row shortlist-row' }, chips),
+        el('div', { class: 'wb-shortlist-actions' }, [
+          el('button', { type: 'button', class: 'btn-link', id: 'shortlist-copy-all', text: 'Copy all' }),
+          el('button', { type: 'button', class: 'btn-link', id: 'shortlist-clear', text: 'Clear' }),
+        ]),
+      ]),
+    );
+    els.shortlist.hidden = false;
+    // Lets the page reserve room so the tray never covers the last card.
+    document.body.classList.add('has-shortlist');
   }
 
   function wordChip(word, shared) {
@@ -507,6 +563,24 @@
         place(cat);
         render();
       }
+      return;
+    }
+    const unpin = e.target.closest('[data-unpin]');
+    if (unpin) {
+      const word = unpin.dataset.unpin;
+      const i = shortlist.findIndex((w) => w === word);
+      if (i > -1) shortlist.splice(i, 1);
+      renderShortlist();
+      return;
+    }
+    if (e.target.closest('#shortlist-copy-all')) {
+      // pin: false, or the joined string would file itself as a new entry.
+      copy(shortlist.join(', '), false);
+      return;
+    }
+    if (e.target.closest('#shortlist-clear')) {
+      shortlist.length = 0;
+      renderShortlist();
       return;
     }
     const openCat = e.target.closest('[data-open-cat]');
