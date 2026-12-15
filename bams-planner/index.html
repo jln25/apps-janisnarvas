@@ -90,6 +90,7 @@
 <div class="app-actions no-print">
   <button type="button" id="export-csv-btn" class="btn btn-ghost">Export CSV</button>
   <button type="button" id="export-pdf-btn" class="btn btn-ghost">Export PDF</button>
+  <button type="button" id="reset-plan-btn" class="btn btn-ghost">Reset plan</button>
 </div>
 
   <!-- DASHBOARD -->
@@ -128,6 +129,7 @@
 
   <!-- COURSE LIST CONTROLS -->
   <section class="list-controls no-print">
+    <input type="search" id="course-search" placeholder="Search by code or title…" aria-label="Search courses">
     <select id="category-filter" aria-label="Filter by category">
       <option value="all">All categories</option>
     </select>
@@ -150,9 +152,13 @@
   <!-- COURSE LIST -->
   <section class="course-list-section">
     <div id="course-list" class="course-list"></div>
+    <p id="course-empty-msg" class="course-empty-msg" hidden>No courses match your filters.</p>
   </section>
 
 </main>
+
+<!-- Non-blocking validation / status notice. -->
+<div id="planner-toast" class="planner-toast no-print" role="alert" aria-live="assertive" hidden></div>
 
 <!-- Print-only header, populated by script.js right before printing -->
 <div id="print-header" class="print-only"></div>

@@ -127,15 +127,27 @@ const els = {
   termSummary: document.getElementById('term-summary'),
   termSummaryList: document.getElementById('term-summary-list'),
 
+  courseSearch: document.getElementById('course-search'),
   categoryFilter: document.getElementById('category-filter'),
   hideCompleted: document.getElementById('hide-completed'),
   statusFilter: document.getElementById('status-filter'),
   courseList: document.getElementById('course-list'),
+  courseEmptyMsg: document.getElementById('course-empty-msg'),
+  plannerToast: document.getElementById('planner-toast'),
 
   exportCsvBtn: document.getElementById('export-csv-btn'),
   exportPdfBtn: document.getElementById('export-pdf-btn'),
+  resetPlanBtn: document.getElementById('reset-plan-btn'),
   printHeader: document.getElementById('print-header'),
 };
+
+let toastTimer;
+function showNotice(message) {
+  els.plannerToast.textContent = message;
+  els.plannerToast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.plannerToast.hidden = true; }, 5000);
+}
 
 /* ---------- Dashboard math ---------- */
 
@@ -394,10 +406,15 @@ function populateCategoryFilter() {
 /* ---------- Rendering: course list ---------- */
 
 function renderCourseList() {
+  const query = els.courseSearch.value.trim().toLowerCase();
   const categoryValue = els.categoryFilter.value;
   const statusValue = els.statusFilter.value;
 
   const filtered = courses.filter((c) => {
+    if (query) {
+      const hay = `${c.code} ${c.title} ${c.note || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
     if (categoryValue !== 'all' && c.category !== categoryValue) return false;
     if (statusValue === 'none' && c.status) return false;
     if (statusValue !== 'all' && statusValue !== 'none' && c.status !== statusValue) return false;
@@ -408,6 +425,7 @@ function renderCourseList() {
   });
 
   els.courseList.innerHTML = '';
+  els.courseEmptyMsg.hidden = filtered.length !== 0;
 
   renderByTerm(filtered);
 }
@@ -669,6 +687,7 @@ function buildCourseRow(course) {
   if (prereqLine) main.appendChild(prereqLine);
 
   const statusSelect = document.createElement('select');
+  statusSelect.setAttribute('aria-label', `Status for ${course.code}`);
   ['', 'planned', 'in-progress', 'completed'].forEach((s) => {
     const opt = document.createElement('option');
     opt.value = s;
@@ -691,7 +710,7 @@ function buildCourseRow(course) {
     const blockers = course.status === 'planned' ? planBlockers(course) : [];
 
     if (overflow || blockers.length) {
-      alert(overflow || `Cannot plan ${course.code} yet:\n\n· ${blockers.join('\n· ')}`);
+      showNotice(overflow || `Cannot plan ${course.code} yet: ${blockers.join('; ')}`);
       course.status = previous;
       statusSelect.value = previous;
     }
@@ -707,6 +726,7 @@ function buildCourseRow(course) {
 
   const termInput = document.createElement('select');
   termInput.className = 'course-term';
+  termInput.setAttribute('aria-label', `Term for ${course.code}`);
   const termChoices = ['', ...TERM_OPTIONS];
   // Keep any saved term that predates this list so existing plans survive.
   if (course.term && !termChoices.includes(course.term)) termChoices.push(course.term);
@@ -725,7 +745,7 @@ function buildCourseRow(course) {
     // Moving a planned course can break the ordering its prerequisites rely on.
     const blockers = course.status === 'planned' ? planBlockers(course) : [];
     if (blockers.length) {
-      alert(`Cannot move ${course.code} to ${course.term || 'no term'}:\n\n· ${blockers.join('\n· ')}`);
+      showNotice(`Cannot move ${course.code} to ${course.term || 'no term'}: ${blockers.join('; ')}`);
       course.term = previous;
       termInput.value = previous;
     }
@@ -740,7 +760,23 @@ function buildCourseRow(course) {
   return row;
 }
 
+els.courseSearch.addEventListener('input', renderCourseList);
 [els.categoryFilter, els.statusFilter].forEach((el) => el.addEventListener('change', renderCourseList));
+
+els.resetPlanBtn.addEventListener('click', () => {
+  if (!courses.some((c) => c.status || c.term)) {
+    showNotice('Your plan is already empty.');
+    return;
+  }
+  if (!confirm('Reset every course status and term? This cannot be undone unless you exported a CSV backup.')) return;
+  courses = JSON.parse(JSON.stringify(DEFAULT_COURSES));
+  saveCourses();
+  renderDashboard();
+  renderTermSummary();
+  renderBackupReminder();
+  renderCourseList();
+  showNotice('Plan reset.');
+});
 
 els.hideCompleted.checked = viewPrefs.hideCompleted;
 els.hideCompleted.addEventListener('change', () => {
@@ -778,11 +814,13 @@ function csvEscape(value) {
 
 function withFullListForPrint(print) {
   const saved = {
+    search: els.courseSearch.value,
     category: els.categoryFilter.value,
     status: els.statusFilter.value,
     hideCompleted: viewPrefs.hideCompleted,
   };
 
+  els.courseSearch.value = '';
   els.categoryFilter.value = 'all';
   els.statusFilter.value = 'all';
   viewPrefs.hideCompleted = false;
@@ -794,6 +832,7 @@ function withFullListForPrint(print) {
   try {
     print();
   } finally {
+    els.courseSearch.value = saved.search;
     els.categoryFilter.value = saved.category;
     els.statusFilter.value = saved.status;
     viewPrefs.hideCompleted = saved.hideCompleted;

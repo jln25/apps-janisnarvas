@@ -160,7 +160,7 @@ main {
 /* A category you have not started yet still needs a track — it is what makes
    the card legible as a progress card — but it should not carry the same
    visual weight as one that is actually moving. */
-.progress-bar.is-empty { opacity: 0.4; }
+.progress-bar.is-empty { opacity: 0.55; }
 
 .progress-bar-lg { height: 14px; margin-bottom: 24px; }
 
@@ -186,10 +186,19 @@ main {
 }
 
 .dashboard-group-card {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  padding: 12px 14px;
-  border-left: 4px solid var(--group-color, var(--color-primary));
+  padding: 12px 14px 12px 18px;
+}
+
+.dashboard-group-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--group-color, var(--color-primary));
 }
 
 .dashboard-group-name {
@@ -228,8 +237,22 @@ main {
 
 .list-controls {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-bottom: 14px;
+}
+
+#course-search {
+  flex: 1 1 200px;
+  min-width: 160px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border);
+  background: var(--color-input-bg);
+  color: var(--color-text);
 }
 
 .checkbox-label {
@@ -676,4 +699,28 @@ main {
 
 @media (max-width: 640px) {
   .app-actions { padding: 0 16px; }
+}
+
+.course-empty-msg {
+  text-align: center;
+  color: var(--color-text-muted);
+  padding: 32px 16px;
+  margin: 0;
+}
+
+.planner-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 12px 20px;
+  border-radius: var(--radius);
+  border-left: 4px solid var(--color-tertiary);
+  background: var(--color-text);
+  color: var(--color-bg);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  box-shadow: var(--shadow-lg);
 }
