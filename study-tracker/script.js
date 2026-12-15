@@ -122,6 +122,10 @@ const els = {
   dayModalAddBtn: document.getElementById('day-modal-add-btn'),
 
   exportIcsBtn: document.getElementById('export-ics-btn'),
+  openExportBtn: document.getElementById('open-export-btn'),
+  exportModal: document.getElementById('export-modal'),
+  openImportBtn: document.getElementById('open-import-btn'),
+  importModal: document.getElementById('import-modal'),
   importIcsBtn: document.getElementById('import-ics-btn'),
   importIcsInput: document.getElementById('import-ics-input'),
 
@@ -647,6 +651,19 @@ function hideModal(modalEl) {
   modalEl.hidden = true;
 }
 
+// One modal at a time, the same rule the day and task panels follow: the two
+// file dialogs sit at the same z-index, so opening the second one stacks it on
+// a visible first rather than replacing it.
+els.openExportBtn.addEventListener('click', () => {
+  hideModal(els.importModal);
+  showModal(els.exportModal);
+});
+
+els.openImportBtn.addEventListener('click', () => {
+  hideModal(els.exportModal);
+  showModal(els.importModal);
+});
+
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => {
     hideModal(document.getElementById(btn.dataset.closeModal));
@@ -778,6 +795,7 @@ els.exportIcsBtn.addEventListener('click', () => {
     alert('No tasks to export yet.');
     return;
   }
+  hideModal(els.exportModal);
   const blob = new Blob([buildIcs(tasks)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -818,6 +836,7 @@ els.exportJsonBtn.addEventListener('click', () => {
     alert('No tasks to back up yet.');
     return;
   }
+  hideModal(els.exportModal);
   // Wrapped rather than a bare array, so a restore can tell this file apart
   // from any other JSON and know which shape it is reading.
   const payload = {
@@ -871,6 +890,9 @@ function sanitizeBackupTask(raw) {
 els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
 
 els.importJsonInput.addEventListener('change', () => {
+  // Only now, not when the choice was clicked: cancelling the file picker
+  // should drop you back on the two options rather than on a bare page.
+  hideModal(els.importModal);
   const file = els.importJsonInput.files[0];
   els.importJsonInput.value = ''; // reset early so re-picking the same file works
   if (!file) return;
@@ -961,6 +983,7 @@ els.exportCsvBtn.addEventListener('click', () => {
     alert('No tasks to export yet.');
     return;
   }
+  hideModal(els.exportModal);
   const headers = ['Task', 'Course', 'Type', 'Due date', 'Due time', 'Status', 'Priority', 'Notes'];
   const rows = [...tasks].sort(compareByDeadline).map((t) => [
     t.name,
@@ -1098,6 +1121,9 @@ function icsEventToTask(event) {
 els.importIcsBtn.addEventListener('click', () => els.importIcsInput.click());
 
 els.importIcsInput.addEventListener('change', () => {
+  // Only now, not when the choice was clicked: cancelling the file picker
+  // should drop you back on the two options rather than on a bare page.
+  hideModal(els.importModal);
   const file = els.importIcsInput.files[0];
   els.importIcsInput.value = ''; // reset early so re-picking the same file works
   if (!file) return;

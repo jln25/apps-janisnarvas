@@ -483,17 +483,60 @@ main {
 
 /* ---------- Footer ---------- */
 
+/* Two buttons in the page's bottom-right corner. Right-aligned rather than
+   centred: a centred row reads as the end of the task list above it, but
+   these are utilities that happen to live at the bottom, not a conclusion. */
 .app-footer {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+  /* Same 1000px + 24px as main, so the buttons' right edge lines up with the
+     calendar panel above them rather than floating past it. */
+  max-width: 1000px;
+  margin: 0 auto;
   padding: 20px 24px 32px;
+  box-sizing: border-box;
 }
 
-/* The backup row sits directly under the calendar row, so it drops the top
-   padding the first one already provides. */
-.app-footer-backup { padding-top: 0; }
+/* ---------- Export and import modals ---------- */
+
+.file-modal-intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.file-option {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.file-option-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.file-caution {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+}
+
+.file-option-desc {
+  margin: 6px 0 12px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.file-option .btn { width: 100%; }
 
 /* ---------- Modal ---------- */
 
@@ -664,4 +707,8 @@ main {
   box-shadow: var(--shadow);
   padding: 12px;
   overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .app-footer { padding: 20px 16px 32px; }
 }

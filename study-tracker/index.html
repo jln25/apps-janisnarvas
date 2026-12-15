@@ -49,18 +49,18 @@
   }
 }
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=4.8.0">
-<link rel="icon" type="image/png" sizes="512x512" href="../icons/favicon-512.png?v=4.8.0">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=4.8.0">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=4.9.0">
+<link rel="icon" type="image/png" sizes="512x512" href="../icons/favicon-512.png?v=4.9.0">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=4.9.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared.css?v=4.8.0">
-<link rel="stylesheet" href="style.css?v=4.8.0">
+<link rel="stylesheet" href="../shared.css?v=4.9.0">
+<link rel="stylesheet" href="style.css?v=4.9.0">
 <!-- Loaded in <head> so the theme is set before first paint (no light flash). -->
-<script src="../theme.js?v=4.8.0"></script>
+<script src="../theme.js?v=4.9.0"></script>
 <!-- Google Analytics (GA4) -->
-<script src="../analytics.js?v=4.8.0"></script>
+<script src="../analytics.js?v=4.9.0"></script>
 </head>
 <body>
 
@@ -143,21 +143,80 @@
 
 </main>
 
-<div class="app-footer" role="region" aria-label="Calendar export and import">
-  <button type="button" id="export-ics-btn" class="btn btn-secondary">Export to calendar (.ics)</button>
-  <button type="button" id="import-ics-btn" class="btn btn-ghost">Import your calendar</button>
+<!-- Two doors rather than five buttons in a row. Each file format needs a
+     sentence to be chosen properly -- which one restores, which one a
+     spreadsheet can read, which one only goes one way -- and a sentence per
+     button does not fit in a footer strip. Right-aligned because this is the
+     page's utility corner, not its subject: the task list is the subject, and
+     a centred row reads as a conclusion to it. -->
+<div class="app-footer" role="region" aria-label="Export and import">
+  <button type="button" id="open-export-btn" class="btn btn-ghost">Export a file…</button>
+  <button type="button" id="open-import-btn" class="btn btn-ghost">Import a file…</button>
+
   <input type="file" id="import-ics-input" accept=".ics,text/calendar" hidden>
+  <input type="file" id="import-json-input" accept=".json,application/json" hidden>
 </div>
 
-<!-- Backup is a separate job from the calendar export above: .ics pushes
-     deadlines into a calendar app and cannot come back, while the .json here
-     restores exactly what was saved. The .csv is for reading in a spreadsheet,
-     not for restoring. -->
-<div class="app-footer app-footer-backup" role="region" aria-label="Backup and restore">
-  <button type="button" id="export-json-btn" class="btn btn-secondary">Back up (.json)</button>
-  <button type="button" id="import-json-btn" class="btn btn-ghost">Restore a backup</button>
-  <button type="button" id="export-csv-btn" class="btn btn-ghost">Export list (.csv)</button>
-  <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+<!-- EXPORT MODAL -->
+<div id="export-modal" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-header">
+      <h2 id="export-modal-title">Export a file</h2>
+      <button type="button" class="modal-close" data-close-modal="export-modal" aria-label="Close">&times;</button>
+    </div>
+    <p class="file-modal-intro">Choose what you want the file for.</p>
+
+    <div class="file-option">
+      <h3 class="file-option-title">Back up everything (.json)</h3>
+      <p class="file-option-desc">Every task with all its details. This is the only file Restore can read back.</p>
+      <button type="button" id="export-json-btn" class="btn btn-secondary">Download backup</button>
+    </div>
+
+    <div class="file-option">
+      <h3 class="file-option-title">A list to read (.csv)</h3>
+      <p class="file-option-desc">Opens as a table in a spreadsheet. For reading and printing, not for restoring.</p>
+      <button type="button" id="export-csv-btn" class="btn btn-ghost">Download list</button>
+    </div>
+
+    <div class="file-option">
+      <h3 class="file-option-title">A calendar file (.ics)</h3>
+      <p class="file-option-desc">Puts your deadlines in a calendar app. Only the dates travel, and nothing comes back.</p>
+      <button type="button" id="export-ics-btn" class="btn btn-ghost">Download calendar</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div id="import-modal" class="modal-overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-header">
+      <h2 id="import-modal-title">Import a file</h2>
+      <button type="button" class="modal-close" data-close-modal="import-modal" aria-label="Close">&times;</button>
+    </div>
+    <p class="file-modal-intro">Choose what kind of file you have.</p>
+
+    <div class="file-option">
+      <h3 class="file-option-title">A calendar file (.ics)</h3>
+      <p class="file-option-desc">Adds its events to your task list. Nothing you already have is changed.</p>
+      <button type="button" id="import-ics-btn" class="btn btn-ghost">Choose a .ics file</button>
+    </div>
+
+    <div class="file-option">
+      <!-- The caution mark is decorative: the warning it flags is in the text
+           beside it, and that text is the button's own description, so a
+           screen reader gets the warning without needing the icon. -->
+      <h3 class="file-option-title">
+        <svg class="file-caution" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M8 1.6 15 14H1L8 1.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M8 6.2v3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="8" cy="11.8" r="0.85" fill="currentColor"/>
+        </svg>
+        A backup (.json)
+      </h3>
+      <p class="file-option-desc" id="restore-warning">Replaces every task you have now with the ones in the file. This cannot be undone.</p>
+      <button type="button" id="import-json-btn" class="btn btn-ghost" aria-describedby="restore-warning">Choose a backup file</button>
+    </div>
+  </div>
 </div>
 
 <!-- ADD/EDIT TASK MODAL -->
@@ -239,8 +298,8 @@
 <!-- Licensing bar, filled in by sitebar.js. -->
 <footer class="site-bar" data-root-prefix="../"></footer>
 
-<script src="script.js?v=4.8.0"></script>
-<script src="../nav.js?v=4.8.0"></script>
-<script src="../sitebar.js?v=4.8.0"></script>
+<script src="script.js?v=4.9.0"></script>
+<script src="../nav.js?v=4.9.0"></script>
+<script src="../sitebar.js?v=4.9.0"></script>
 </body>
 </html>
