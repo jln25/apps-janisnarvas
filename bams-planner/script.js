@@ -122,6 +122,9 @@ const els = {
   dashboardTotalPct: document.getElementById('dashboard-total-pct'),
   dashboardTotalBar: document.getElementById('dashboard-total-bar'),
   dashboardNongwaList: document.getElementById('dashboard-nongwa-list'),
+  dashboardGwa: document.getElementById('dashboard-gwa'),
+  dashboardGwaValue: document.getElementById('dashboard-gwa-value'),
+  dashboardGwaNote: document.getElementById('dashboard-gwa-note'),
 
   backupReminder: document.getElementById('backup-reminder'),
   termSummary: document.getElementById('term-summary'),
@@ -147,6 +150,44 @@ function showNotice(message) {
   els.plannerToast.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { els.plannerToast.hidden = true; }, 5000);
+}
+
+/* ---------- Grades ----------
+   The UPOU scale runs 1.00 (highest) to 5.00 (fail) in quarter steps, so a
+   LOWER general weighted average is a better one. INC and DRP are recorded
+   but carry no number, so they sit out of the average rather than counting
+   as a zero.
+
+   Only courses that count toward the total carry a grade: PE and NSTP are
+   excludeFromTotal, and are excluded from GWA for the same reason. */
+
+const GRADE_OPTIONS = ['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '4.00', '5.00', 'INC', 'DRP'];
+
+function countsForGwa(course) {
+  return !course.excludeFromTotal;
+}
+
+/* Weighted by units, over completed courses that have a number against them.
+   Returns null when nothing is gradeable yet, so the caller can hide the
+   figure rather than print a meaningless 0.00. */
+function computeGwa() {
+  let unitsWeighted = 0;
+  let units = 0;
+  let awaiting = 0;
+
+  courses.forEach((c) => {
+    if (!countsForGwa(c) || c.status !== 'completed') return;
+    const numeric = parseFloat(c.grade);
+    if (Number.isNaN(numeric)) {
+      awaiting += 1;
+      return;
+    }
+    unitsWeighted += numeric * c.units;
+    units += c.units;
+  });
+
+  if (!units) return null;
+  return { gwa: unitsWeighted / units, units, awaiting };
 }
 
 /* ---------- Dashboard math ---------- */
@@ -197,6 +238,25 @@ function computeDashboard() {
 
 /* ---------- Rendering: dashboard ---------- */
 
+function renderGwa() {
+  const result = computeGwa();
+  if (!result) {
+    els.dashboardGwa.hidden = true;
+    return;
+  }
+
+  els.dashboardGwa.hidden = false;
+  els.dashboardGwaValue.textContent = result.gwa.toFixed(4);
+
+  // Says what the figure is actually averaged over, so a GWA from one course
+  // is not mistaken for a GWA from thirty.
+  const parts = [`over ${result.units} graded unit${result.units === 1 ? '' : 's'}`];
+  if (result.awaiting) {
+    parts.push(`${result.awaiting} completed course${result.awaiting === 1 ? '' : 's'} still ungraded`);
+  }
+  els.dashboardGwaNote.textContent = parts.join(' \u00b7 ');
+}
+
 function renderDashboard() {
   const { groupRequired, groupCompleted, totalCompleted, nonGwa } = computeDashboard();
 
@@ -225,6 +285,8 @@ function renderDashboard() {
     `;
     els.dashboardGroups.appendChild(card);
   });
+
+  renderGwa();
 
   els.dashboardNongwaList.innerHTML = '';
   nonGwa.forEach((item) => {
@@ -717,6 +779,19 @@ function buildCourseRow(course) {
 
     statusSelect.className = `status-${course.status || 'none'}`;
     row.className = `course-row is-${course.status || 'none'}`;
+
+    /* A grade only means anything against a completed course. Moving away
+       from completed drops it, so an un-marked course cannot keep feeding a
+       figure the list no longer shows. gradeSelect is declared below, but
+       this runs on a click, long after the row is built. */
+    if (countsForGwa(course)) {
+      gradeSelect.disabled = course.status !== 'completed';
+      if (course.status !== 'completed' && course.grade) {
+        course.grade = '';
+        gradeSelect.value = '';
+      }
+    }
+
     saveCourses();
     renderDashboard();
     renderTermSummary();
@@ -756,7 +831,37 @@ function buildCourseRow(course) {
     renderCourseList();
   });
 
-  row.append(main, statusSelect, termInput);
+  /* Grade. Only on courses that count toward GWA, and only once the course is
+     marked completed -- a grade for something not yet taken is noise, and
+     leaving the control enabled invites it. */
+  const gradeSelect = document.createElement('select');
+  gradeSelect.className = 'course-grade';
+  gradeSelect.setAttribute('aria-label', `Grade for ${course.code}`);
+  if (!countsForGwa(course)) {
+    gradeSelect.classList.add('is-na');
+    gradeSelect.disabled = true;
+    gradeSelect.title = 'Not counted toward GWA';
+    const opt = document.createElement('option');
+    opt.textContent = '—';
+    gradeSelect.appendChild(opt);
+  } else {
+    ['', ...GRADE_OPTIONS].forEach((g) => {
+      const opt = document.createElement('option');
+      opt.value = g;
+      opt.textContent = g || 'No grade';
+      if (g === (course.grade || '')) opt.selected = true;
+      gradeSelect.appendChild(opt);
+    });
+    gradeSelect.disabled = course.status !== 'completed';
+
+    gradeSelect.addEventListener('change', () => {
+      course.grade = gradeSelect.value;
+      saveCourses();
+      renderDashboard();
+    });
+  }
+
+  row.append(main, statusSelect, gradeSelect, termInput);
   return row;
 }
 
@@ -789,8 +894,8 @@ els.hideCompleted.addEventListener('change', () => {
 /* ---------- CSV export ---------- */
 
 els.exportCsvBtn.addEventListener('click', () => {
-  const headers = ['Course Code', 'Title', 'Category', 'Units', 'Status', 'Term'];
-  const rows = courses.map((c) => [c.code, c.title, c.category, c.units, STATUS_LABELS[c.status], c.term]);
+  const headers = ['Course Code', 'Title', 'Category', 'Units', 'Status', 'Grade', 'Term'];
+  const rows = courses.map((c) => [c.code, c.title, c.category, c.units, STATUS_LABELS[c.status], c.grade || '', c.term]);
   const csv = [headers, ...rows].map((row) => row.map(csvEscape).join(',')).join('\r\n');
   downloadBlob(new Blob([csv], { type: 'text/csv' }), `bams-plan-of-study-${todayISO()}.csv`);
 });
