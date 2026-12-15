@@ -132,18 +132,23 @@ function buildRichFields() {
     const wrapper = document.createElement('div');
     wrapper.className = 'rich-field';
 
+    const labelId = `rich-label-${key}`;
     const fieldLabel = document.createElement('label');
     fieldLabel.className = 'field-label';
+    fieldLabel.id = labelId;
     fieldLabel.textContent = label;
 
     const toolbar = document.createElement('div');
     toolbar.className = 'rich-field-toolbar';
+    toolbar.setAttribute('role', 'toolbar');
+    toolbar.setAttribute('aria-label', `${label} formatting`);
 
     TOOLBAR_BUTTONS.forEach(({ command, label: btnLabel, title }) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.textContent = btnLabel;
       btn.title = title;
+      btn.setAttribute('aria-label', title);
       btn.addEventListener('mousedown', (e) => {
         e.preventDefault(); // keep focus in the editable div
         if (command === 'blockquote') {
@@ -159,6 +164,9 @@ function buildRichFields() {
     editable.className = 'rich-field-editable';
     editable.contentEditable = 'true';
     editable.dataset.field = key;
+    editable.setAttribute('role', 'textbox');
+    editable.setAttribute('aria-multiline', 'true');
+    editable.setAttribute('aria-labelledby', labelId);
 
     // Clean pasted markup on the way in rather than waiting for save, so what
     // you see in the editor is what actually gets stored.

@@ -192,6 +192,7 @@ body {
   border-radius: var(--radius);
   border: 1px solid var(--color-border);
   background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .sidebar-section h2 {
@@ -505,10 +506,19 @@ body {
   .sidebar {
     width: 100%;
     height: auto;
+    max-height: none;
     position: static;
+    padding: 16px;
+    gap: 12px;
     border-right: none;
     border-bottom: 1px solid var(--color-border);
   }
+  .sidebar-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sidebar-footer .btn { text-align: center; padding: 8px 10px; font-size: 0.82rem; }
   .main-content { padding: 20px 16px 48px; }
 }
 
