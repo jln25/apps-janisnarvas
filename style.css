@@ -123,16 +123,25 @@ main {
   color: var(--color-text-muted);
 }
 
-/* Two up on desktop rather than auto-fit: with four tools that gives a square
-   2x2 block, where auto-fit was fitting three across and orphaning the last. */
+/* Two up for even pairs, three across when a group has three cards so no
+   lone card sits orphaned on a second row. */
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 32px;
 }
 
-@media (max-width: 640px) {
-  .tool-grid { grid-template-columns: 1fr; }
+.tool-grid:has(> :nth-child(3):last-child) {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+@media (max-width: 760px) {
+  .tool-grid,
+  .tool-grid:has(> :nth-child(3):last-child) {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
 }
 
 .tool-card {
@@ -152,10 +161,30 @@ main {
   transform: translateY(-2px);
 }
 
+.tool-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
 .tool-card-icon {
   font-size: 2.4rem;
   display: block;
-  margin-bottom: 16px;
+  line-height: 1;
+}
+
+.tool-card-badge {
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .tool-card-name {

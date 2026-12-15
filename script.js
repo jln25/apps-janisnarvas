@@ -23,9 +23,10 @@ const TOOL_GROUPS = [
       },
       {
         name: 'BAMS Planner',
-        description: 'WIP. Track progress through the UPOU BAMS program.',
+        description: 'Track progress through the UPOU BAMS program.',
         path: 'bams-planner/',
         icon: '🎓',
+        badge: 'WIP',
       },
     ],
   },
@@ -64,8 +65,12 @@ function buildCard(tool) {
 
   // The group heading above is the h2, so a card name is an h3. Skipping a
   // level would break the outline for anyone navigating by headings.
+  const badge = tool.badge ? `<span class="tool-card-badge">${tool.badge}</span>` : '';
   card.innerHTML = `
-    <span class="tool-card-icon">${tool.icon}</span>
+    <div class="tool-card-top">
+      <span class="tool-card-icon">${tool.icon}</span>
+      ${badge}
+    </div>
     <h3 class="tool-card-name">${tool.name}</h3>
     <p class="tool-card-desc">${tool.description}</p>
   `;
