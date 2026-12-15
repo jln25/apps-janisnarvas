@@ -148,6 +148,7 @@
 
       inner.append(brand, links, actions);
       nav.appendChild(inner);
+      document.dispatchEvent(new CustomEvent('site:nav-rendered'));
 
       const setOpen = (open) => {
         nav.classList.toggle('is-open', open);

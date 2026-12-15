@@ -91,14 +91,18 @@ body {
 
 /* The nav's light/dark switch. */
 .theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   width: 34px;
   height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--color-border);
   background: transparent;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
+  color: var(--color-text);
+  opacity: 0.85;
   line-height: 1;
   cursor: pointer;
 }
@@ -113,6 +117,7 @@ body {
   background: var(--color-hover);
   border-color: var(--color-hover);
   color: var(--color-hover-text);
+  opacity: 1;
 }
 
 /* The footer band. Identical in every stylesheet, so it belongs here; the
@@ -258,7 +263,17 @@ body {
   border-radius: var(--radius-sm);
 }
 
-.site-nav-brand img { display: block; width: 32px; height: 32px; }
+.site-nav-brand img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  mix-blend-mode: multiply;
+}
+
+:root[data-theme="dark"] .site-nav-brand img {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
 
 .site-nav-brand:hover { opacity: 0.8; }
 
