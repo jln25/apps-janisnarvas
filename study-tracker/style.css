@@ -485,10 +485,15 @@ main {
 
 .app-footer {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
   padding: 20px 24px 32px;
 }
+
+/* The backup row sits directly under the calendar row, so it drops the top
+   padding the first one already provides. */
+.app-footer-backup { padding-top: 0; }
 
 /* ---------- Modal ---------- */
 

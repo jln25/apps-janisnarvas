@@ -124,6 +124,11 @@ const els = {
   exportIcsBtn: document.getElementById('export-ics-btn'),
   importIcsBtn: document.getElementById('import-ics-btn'),
   importIcsInput: document.getElementById('import-ics-input'),
+
+  exportJsonBtn: document.getElementById('export-json-btn'),
+  importJsonBtn: document.getElementById('import-json-btn'),
+  importJsonInput: document.getElementById('import-json-input'),
+  exportCsvBtn: document.getElementById('export-csv-btn'),
 };
 
 let dayModalDate = null; // ISO date string currently shown in the day modal
@@ -780,6 +785,195 @@ els.exportIcsBtn.addEventListener('click', () => {
   a.download = `study-tracker-${toISODate(new Date())}.ics`;
   a.click();
   URL.revokeObjectURL(url);
+});
+
+/* ---------- Backup and restore (.json) ----------
+   The .ics export above pushes deadlines into a calendar app; it is a one-way
+   trip and loses everything a calendar has no field for. Tasks live only in
+   localStorage, which clearing site data wipes without warning, so this is
+   the file that actually gets you back.
+
+   JSON rather than CSV on purpose. A task record is flat and all-scalar, so
+   CSV could carry it -- but people open CSVs in spreadsheets, and a
+   spreadsheet rewrites 2026-03-14 to 3/14/2026 on save. Every due date would
+   be quietly corrupted in the one file kept as insurance. Nobody edits JSON
+   in Excel, and JSON.parse returns exactly what JSON.stringify wrote. */
+
+const BACKUP_FORMAT = 'study-tracker-backup';
+const BACKUP_VERSION = 1;
+const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
+const MAX_BACKUP_TASKS = 10000;
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+els.exportJsonBtn.addEventListener('click', () => {
+  if (tasks.length === 0) {
+    alert('No tasks to back up yet.');
+    return;
+  }
+  // Wrapped rather than a bare array, so a restore can tell this file apart
+  // from any other JSON and know which shape it is reading.
+  const payload = {
+    format: BACKUP_FORMAT,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    tasks,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, `study-tracker-backup-${toISODate(new Date())}.json`);
+});
+
+/* A backup file is still untrusted input: it may have been hand-edited, come
+   from an older version, or not be ours at all. Every field is checked against
+   what this app accepts rather than trusted, exactly as the .ics path does. */
+function sanitizeBackupTask(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const text = (value, max) => String(value ?? '')
+    .replace(/[\x00-\x09\x0B-\x1F\x7F]/g, '')
+    .trim()
+    .slice(0, max);
+
+  const name = text(raw.name, 300);
+  const dueDate = text(raw.dueDate, 10);
+  // Name and date are what every view sorts and groups by; without both there
+  // is no task to show.
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return null;
+  // Catches 2026-13-45, which matches the pattern but is not a date.
+  const parsed = new Date(`${dueDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime()) || toISODate(parsed) !== dueDate) return null;
+
+  const dueTime = text(raw.dueTime, 5);
+
+  return {
+    id: text(raw.id, 60) || generateId(),
+    name,
+    course: text(raw.course, 200),
+    taskType: text(raw.taskType, 200),
+    dueDate,
+    dueTime: /^\d{2}:\d{2}$/.test(dueTime) ? dueTime : '',
+    status: STATUS_LABELS[raw.status] ? raw.status : STATUS.NOT_STARTED,
+    priority: PRIORITY_LABELS[raw.priority] ? raw.priority : '',
+    notes: text(raw.notes, 20000),
+    // Kept so a restored task still matches its calendar event on a later
+    // .ics import instead of arriving as a duplicate.
+    icsUid: raw.icsUid ? text(raw.icsUid, 300) : undefined,
+  };
+}
+
+els.importJsonBtn.addEventListener('click', () => els.importJsonInput.click());
+
+els.importJsonInput.addEventListener('change', () => {
+  const file = els.importJsonInput.files[0];
+  els.importJsonInput.value = ''; // reset early so re-picking the same file works
+  if (!file) return;
+
+  // `accept` is only a picker filter, so the type is enforced here too.
+  if (!/\.json$/i.test(file.name)) {
+    alert('Please choose a .json backup file.');
+    return;
+  }
+  if (file.size > MAX_BACKUP_BYTES) {
+    alert(`That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. Backups are expected to be under 10 MB.`);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => alert('Could not read that file.');
+  reader.onload = () => {
+    try {
+      // Parsed on its own, so a syntax error reports as something a person can
+      // act on rather than "Unexpected token 'o' at position 1".
+      let data;
+      try {
+        data = JSON.parse(String(reader.result));
+      } catch {
+        throw new Error('it is not valid JSON. If you opened and saved it in another app, try the original download.');
+      }
+
+      // Tolerates a bare array as well as the wrapper, since someone may well
+      // have pulled the tasks out of an older file by hand.
+      const list = Array.isArray(data) ? data : data && data.tasks;
+      if (!Array.isArray(list)) throw new Error('it has no list of tasks in it.');
+      if (list.length > MAX_BACKUP_TASKS) {
+        throw new Error(`it holds ${list.length} tasks, more than the ${MAX_BACKUP_TASKS} supported.`);
+      }
+
+      const seen = new Set();
+      const restored = [];
+      list.forEach((raw) => {
+        const task = sanitizeBackupTask(raw);
+        if (!task) return;
+        // Two records claiming the same id would make editing one appear to
+        // edit the other, so the first wins and the rest are dropped.
+        if (seen.has(task.id)) return;
+        seen.add(task.id);
+        restored.push(task);
+      });
+
+      if (restored.length === 0) throw new Error('none of its tasks have both a name and a valid date.');
+
+      const skipped = list.length - restored.length;
+      const skippedNote = skipped ? `\n\n${skipped} unreadable entr${skipped === 1 ? 'y was' : 'ies were'} skipped.` : '';
+      const losing = tasks.length
+        ? `This replaces the ${tasks.length} task${tasks.length === 1 ? '' : 's'} you have now, which cannot be undone.`
+        : 'You have no tasks right now, so nothing is replaced.';
+
+      if (!confirm(`Restore ${restored.length} task${restored.length === 1 ? '' : 's'} from this backup?\n\n${losing}${skippedNote}`)) return;
+
+      tasks = restored;
+      saveTasks();
+      render();
+    } catch (err) {
+      alert('Could not restore this file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+/* ---------- Spreadsheet export (.csv) ----------
+   For reading, not for restoring -- see the note above on what a spreadsheet
+   does to a date. There is deliberately no CSV import. */
+
+function csvEscape(value) {
+  // Excel and Sheets treat a field starting with = + - @ (or a leading tab or
+  // carriage return) as a formula, so a task named =HYPERLINK("…") would run
+  // on whoever opens the file. A leading apostrophe marks it as text; the
+  // spreadsheet does not display the apostrophe.
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+els.exportCsvBtn.addEventListener('click', () => {
+  if (tasks.length === 0) {
+    alert('No tasks to export yet.');
+    return;
+  }
+  const headers = ['Task', 'Course', 'Type', 'Due date', 'Due time', 'Status', 'Priority', 'Notes'];
+  const rows = [...tasks].sort(compareByDeadline).map((t) => [
+    t.name,
+    t.course,
+    t.taskType,
+    t.dueDate,
+    t.dueTime,
+    STATUS_LABELS[t.status] || '',
+    PRIORITY_LABELS[t.priority] || '',
+    t.notes,
+  ]);
+  const csv = [headers, ...rows].map((row) => row.map(csvEscape).join(',')).join('\r\n');
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `study-tracker-${toISODate(new Date())}.csv`);
 });
 
 /* ---------- Calendar import (.ics) ----------

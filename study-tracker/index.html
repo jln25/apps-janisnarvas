@@ -49,18 +49,18 @@
   }
 }
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=4.7.0">
-<link rel="icon" type="image/png" sizes="512x512" href="../icons/favicon-512.png?v=4.7.0">
-<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=4.7.0">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png?v=4.8.0">
+<link rel="icon" type="image/png" sizes="512x512" href="../icons/favicon-512.png?v=4.8.0">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png?v=4.8.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared.css?v=4.7.0">
-<link rel="stylesheet" href="style.css?v=4.7.0">
+<link rel="stylesheet" href="../shared.css?v=4.8.0">
+<link rel="stylesheet" href="style.css?v=4.8.0">
 <!-- Loaded in <head> so the theme is set before first paint (no light flash). -->
-<script src="../theme.js?v=4.7.0"></script>
+<script src="../theme.js?v=4.8.0"></script>
 <!-- Google Analytics (GA4) -->
-<script src="../analytics.js?v=4.7.0"></script>
+<script src="../analytics.js?v=4.8.0"></script>
 </head>
 <body>
 
@@ -149,6 +149,17 @@
   <input type="file" id="import-ics-input" accept=".ics,text/calendar" hidden>
 </div>
 
+<!-- Backup is a separate job from the calendar export above: .ics pushes
+     deadlines into a calendar app and cannot come back, while the .json here
+     restores exactly what was saved. The .csv is for reading in a spreadsheet,
+     not for restoring. -->
+<div class="app-footer app-footer-backup" role="region" aria-label="Backup and restore">
+  <button type="button" id="export-json-btn" class="btn btn-secondary">Back up (.json)</button>
+  <button type="button" id="import-json-btn" class="btn btn-ghost">Restore a backup</button>
+  <button type="button" id="export-csv-btn" class="btn btn-ghost">Export list (.csv)</button>
+  <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+</div>
+
 <!-- ADD/EDIT TASK MODAL -->
 <div id="task-modal" class="modal-overlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
@@ -228,8 +239,8 @@
 <!-- Licensing bar, filled in by sitebar.js. -->
 <footer class="site-bar" data-root-prefix="../"></footer>
 
-<script src="script.js?v=4.7.0"></script>
-<script src="../nav.js?v=4.7.0"></script>
-<script src="../sitebar.js?v=4.7.0"></script>
+<script src="script.js?v=4.8.0"></script>
+<script src="../nav.js?v=4.8.0"></script>
+<script src="../sitebar.js?v=4.8.0"></script>
 </body>
 </html>
