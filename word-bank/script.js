@@ -18,6 +18,17 @@
     ['phrases', 'Phrases'],
   ];
 
+  const STARTER_IDS = [
+    'luxury',
+    'playful',
+    'bold',
+    'tech-saas',
+    'food',
+    'hero-headline',
+    'pricing-packaging',
+    'cta-microcopy',
+  ];
+
   // One dropdown per slot. Results follow this order.
   const SLOTS = ['mood1', 'mood2', 'industry', 'context'];
   const SLOT_GROUP = { mood1: 'mood', mood2: 'mood', industry: 'industry', context: 'context' };
@@ -31,6 +42,8 @@
     mood2Field: $('mood2-field'),
     addMood: $('add-mood-btn'),
     clear: $('clear-btn'),
+    starters: $('starter-picks'),
+    wordMatches: $('word-matches'),
     results: $('results'),
     noMatch: $('no-match'),
     noMatchText: $('no-match-text'),
@@ -264,9 +277,33 @@
     els.results.replaceChildren(...nodes);
   }
 
+  function renderStarters() {
+    const show = pickedIds().length === 0 && els.noMatch.hidden && els.wordMatches.hidden;
+    els.starters.hidden = !show;
+    if (!show || els.starters.childElementCount) return;
+
+    const chips = STARTER_IDS
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((cat) => el('li', {}, [
+        el('button', {
+          type: 'button',
+          class: 'starter-chip',
+          'data-starter-id': cat.id,
+          text: cat.name,
+        }),
+      ]));
+
+    els.starters.replaceChildren(
+      el('p', { class: 'wb-starters-label', text: 'Try a starting point' }),
+      el('ul', { class: 'chip-row' }, chips),
+    );
+  }
+
   function render() {
     renderPickers();
     renderResults();
+    renderStarters();
     syncUrl();
   }
 
@@ -320,22 +357,83 @@
 
   /* ---------- Events ---------- */
 
-  // Enter, or picking a suggestion, sets the matching dropdown. No match
-  // offers Datamuse instead.
+  function findWordMatches(query) {
+    const q = query.trim().toLowerCase();
+    if (q.length < 2) return [];
+    const matches = [];
+    WORDS.forEach((cat) => {
+      const words = [];
+      const seen = new Set();
+      WORD_KINDS.forEach(([kind]) => {
+        (cat[kind] || []).forEach((w) => {
+          const lower = w.toLowerCase();
+          if (lower.includes(q) && !seen.has(lower)) {
+            seen.add(lower);
+            words.push(w);
+          }
+        });
+      });
+      if (words.length) matches.push({ cat, words });
+    });
+    return matches;
+  }
+
+  function renderWordMatches(term, matches) {
+    els.wordMatches.style.setProperty('--cols', 1);
+    els.wordMatches.replaceChildren(
+      el('article', { class: 'card' }, [
+        el('header', {}, [
+          el('p', { class: 'card-kicker', text: 'Word search' }),
+          el('h2', { text: `Matches for “${term}”` }),
+        ]),
+        ...matches.map(({ cat, words }) => el('section', { class: 'word-match-group' }, [
+          el('div', { class: 'word-match-group-header' }, [
+            el('h3', { text: `${GROUP_LABEL[cat.group]} · ${cat.name}` }),
+            el('button', {
+              type: 'button',
+              class: 'btn-link',
+              'data-open-cat': cat.id,
+              text: `Open ${cat.name}`,
+            }),
+          ]),
+          el('ul', { class: 'chip-row' }, words.map((w) => wordChip(w, false))),
+        ])),
+      ]),
+    );
+    els.wordMatches.hidden = false;
+  }
+
+  // Enter, or picking a suggestion, sets the matching dropdown. No category
+  // match checks individual words across lists, then offers Datamuse.
   function search() {
     const term = els.input.value.trim();
     if (!term) return;
     const cat = resolve(term);
     els.dmResults.replaceChildren();
     if (cat) {
+      els.wordMatches.hidden = true;
+      els.wordMatches.replaceChildren();
       els.noMatch.hidden = true;
       els.input.value = '';
       place(cat);
       render();
-    } else {
-      els.noMatch.hidden = false;
-      els.noMatchText.textContent = `No category for “${term}” yet. Datamuse can suggest related words, though they're rougher than the lists here.`;
+      return;
     }
+
+    const matches = findWordMatches(term);
+    if (matches.length) {
+      renderWordMatches(term, matches);
+      els.noMatch.hidden = false;
+      els.noMatchText.textContent = `Want broader ideas beyond these curated lists? Datamuse can suggest related words for “${term}”.`;
+      renderStarters();
+      return;
+    }
+
+    els.wordMatches.hidden = true;
+    els.wordMatches.replaceChildren();
+    els.noMatch.hidden = false;
+    els.noMatchText.textContent = `No category or curated word for “${term}” yet. Datamuse can suggest related words, though they're rougher than the lists here.`;
+    renderStarters();
   }
 
   els.form.addEventListener('submit', (e) => {
@@ -354,6 +452,11 @@
       return;
     }
     els.noMatch.hidden = true;
+    if (!els.input.value.trim()) {
+      els.wordMatches.hidden = true;
+      els.wordMatches.replaceChildren();
+      renderStarters();
+    }
   });
 
   els.dmBtn.addEventListener('click', () => lookUp(els.input.value.trim()));
@@ -381,14 +484,44 @@
   els.clear.addEventListener('click', () => {
     SLOTS.forEach((s) => { picks[s] = ''; });
     showMood2 = false;
+    els.input.value = '';
+    els.wordMatches.hidden = true;
+    els.wordMatches.replaceChildren();
+    els.noMatch.hidden = true;
+    els.dmResults.replaceChildren();
     render();
     els.selects.mood1.focus();
   });
 
-  // One listener copies any word chip on the page, Datamuse ones included.
+  // One listener handles word copy, starter chips, and word-match shortcuts.
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-copy]');
-    if (chip) copy(chip.dataset.copy);
+    if (chip) {
+      copy(chip.dataset.copy);
+      return;
+    }
+    const starter = e.target.closest('[data-starter-id]');
+    if (starter) {
+      const cat = byId.get(starter.dataset.starterId);
+      if (cat) {
+        place(cat);
+        render();
+      }
+      return;
+    }
+    const openCat = e.target.closest('[data-open-cat]');
+    if (openCat) {
+      const cat = byId.get(openCat.dataset.openCat);
+      if (cat) {
+        els.wordMatches.hidden = true;
+        els.wordMatches.replaceChildren();
+        els.noMatch.hidden = true;
+        els.dmResults.replaceChildren();
+        els.input.value = '';
+        place(cat);
+        render();
+      }
+    }
   });
 
   /* ---------- Sticky bar ----------
