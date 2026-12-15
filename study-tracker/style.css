@@ -601,6 +601,20 @@ main {
      vertical list of days — each cell already carries its own weekday label. */
   .calendar-grid.is-week-view { grid-template-columns: 1fr; }
   .calendar-grid.is-week-view .calendar-day { min-height: 0; }
+  .calendar-agenda { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+}
+
+@media (min-width: 641px) {
+  .calendar-agenda { display: none; }
+}
+
+.calendar-agenda-heading {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
 }
 
 /* ---------- Shared version / copyright bar ---------- */

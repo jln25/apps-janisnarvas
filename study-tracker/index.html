@@ -132,6 +132,7 @@
       <div id="calendar-weekdays" class="calendar-weekdays"></div>
       <div id="calendar-grid" class="calendar-grid"></div>
     </div>
+    <div id="calendar-agenda" class="calendar-agenda" hidden></div>
   </section>
 
   <!-- LIST VIEW -->
@@ -142,11 +143,11 @@
 
 </main>
 
-<footer class="app-footer">
+<div class="app-footer" role="region" aria-label="Calendar export and import">
   <button type="button" id="export-ics-btn" class="btn btn-secondary">Export to calendar (.ics)</button>
   <button type="button" id="import-ics-btn" class="btn btn-ghost">Import your calendar</button>
   <input type="file" id="import-ics-input" accept=".ics,text/calendar" hidden>
-</footer>
+</div>
 
 <!-- ADD/EDIT TASK MODAL -->
 <div id="task-modal" class="modal-overlay" hidden>

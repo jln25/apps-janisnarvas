@@ -93,6 +93,7 @@ const els = {
   calendarGrid: document.getElementById('calendar-grid'),
   calendarWeekdays: document.getElementById('calendar-weekdays'),
   calendarMonthLabel: document.getElementById('calendar-month-label'),
+  calendarAgenda: document.getElementById('calendar-agenda'),
   prevMonthBtn: document.getElementById('prev-month-btn'),
   nextMonthBtn: document.getElementById('next-month-btn'),
   todayBtn: document.getElementById('today-btn'),
@@ -369,9 +370,39 @@ function renderCalendarView() {
 
   if (weekView) {
     renderWeekGrid(tasksByDate, todayISO);
+    els.calendarAgenda.hidden = true;
+    els.calendarAgenda.innerHTML = '';
   } else {
     renderMonthGrid(tasksByDate, todayISO);
+    renderMonthAgenda(tasksByDate);
   }
+}
+
+function renderMonthAgenda(tasksByDate) {
+  const year = calendarCursor.getFullYear();
+  const month = calendarCursor.getMonth();
+  const monthTasks = Object.entries(tasksByDate)
+    .filter(([iso]) => {
+      const [y, m] = iso.split('-').map(Number);
+      return y === year && m - 1 === month;
+    })
+    .flatMap(([, list]) => list)
+    .sort(compareByDeadline);
+
+  els.calendarAgenda.innerHTML = '';
+  if (!monthTasks.length) {
+    els.calendarAgenda.hidden = true;
+    return;
+  }
+
+  const heading = document.createElement('h3');
+  heading.className = 'calendar-agenda-heading';
+  heading.textContent = 'Due this month';
+  const list = document.createElement('div');
+  list.className = 'task-list';
+  monthTasks.forEach((t) => list.appendChild(buildTaskCard(t)));
+  els.calendarAgenda.append(heading, list);
+  els.calendarAgenda.hidden = false;
 }
 
 function updateCalendarLabel() {
@@ -424,6 +455,10 @@ function renderMonthGrid(tasksByDate, todayISO) {
     const cell = buildDayCell(cellDate, cellISO, todayISO, cellDate.getMonth() === month ? '' : ' outside-month');
 
     const dayTasks = tasksByDate[cellISO] || [];
+    const dateLabel = cellDate.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+    cell.setAttribute('aria-label', dayTasks.length
+      ? `${dateLabel}, ${dayTasks.length} task${dayTasks.length === 1 ? '' : 's'}`
+      : dateLabel);
     if (dayTasks.length) {
       const dots = document.createElement('div');
       dots.className = 'calendar-day-dots';
