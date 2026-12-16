@@ -78,7 +78,10 @@ const DEFAULT_COURSES = [
   { code: 'MMS 170', title: 'Aesthetics in Multimedia', category: 'Major Core', group: 'Major', units: 3, prereqs: ['MMS 100'] },
   { code: 'MMS 194', title: 'New Media Art', category: 'Major Core', group: 'Major', units: 3, sequenceAfter: ['MMS 100'] },
   { code: 'MMS 197', title: 'Multimedia Research', category: 'Major Core', group: 'Major', units: 3, prereqUnits: 84 },
-  { code: 'MMS 199', title: 'Undergraduate Seminar on Multimedia Studies', category: 'Major Core', group: 'Major', units: 1, prereqNote: 'Senior standing; must have taken MMS 194 and MMS 197' },
+  // 194 and 197 are real courses the flowchart names, so they are carried as
+  // prerequisites the planner can actually check. Senior standing stays prose
+  // because nothing here knows your year level.
+  { code: 'MMS 199', title: 'Undergraduate Seminar on Multimedia Studies', category: 'Major Core', group: 'Major', units: 1, prereqs: ['MMS 194', 'MMS 197'], prereqNote: 'Senior standing' },
 
   // ---------- Major Elective (5 of 5 required per official flowchart, 15 units) ----------
   { code: 'MMS 144', title: 'Principles of Multimedia Information Management', category: 'Major Elective', group: 'Major', units: 3, poolKey: 'major-elective', prereqs: ['MMS 141'] },

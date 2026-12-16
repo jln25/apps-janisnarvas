@@ -428,6 +428,42 @@ function planBlockers(course) {
   return reasons;
 }
 
+/**
+ * Codes of every planned course whose ordering no longer holds.
+ *
+ * planBlockers answers for one course at the moment it is edited, but a plan
+ * breaks from the other end too: moving or un-planning MMS 100 does not touch
+ * MMS 111's row, yet it is MMS 111 that is now sitting before its
+ * prerequisite. So the whole plan is re-read after any edit rather than only
+ * the row that was edited.
+ */
+function brokenPlanCodes() {
+  return courses
+    .filter((c) => c.status === 'planned' && planBlockers(c).length)
+    .map((c) => c.code);
+}
+
+/**
+ * Says which other courses an edit has just broken.
+ *
+ * This warns rather than refuses. Reshuffling a plan means passing through
+ * states that do not hold yet -- you often have to move the prerequisite
+ * before you move the course that needs it -- and refusing the first move
+ * would make the second one unreachable. The courses stay flagged on their
+ * own rows until the order is fixed, so a warning that scrolls away is not
+ * the only record of it.
+ */
+function reportNewlyBroken(edited, brokenBefore) {
+  const newly = brokenPlanCodes()
+    .filter((code) => code !== edited.code && !brokenBefore.includes(code));
+  if (!newly.length) return;
+
+  showNotice(
+    `${edited.code} changed — ${newly.join(', ')} `
+    + `${newly.length === 1 ? 'is' : 'are'} now planned before a prerequisite.`,
+  );
+}
+
 /* ---------- Elective pool limits ---------- */
 
 /** Units in a pool that are counted as "claimed" — anything not left blank. */
@@ -683,11 +719,10 @@ function buildPrereqLine(course) {
     line.appendChild(seq);
   }
 
-  // Only flag courses you have not committed to yet. Planning is already
-  // gated on prerequisites (see planBlockers), so a planned course has passed
-  // that check — flagging it here would contradict what the app just allowed.
-  const worthFlagging = !course.status;
-  if (worthFlagging && !status.met) {
+  // A course you have not committed to yet is flagged against what you have
+  // actually passed. A planned one is not: its prerequisites are allowed to be
+  // unmet today, as long as they come first, which is the check below.
+  if (!course.status && !status.met) {
     line.classList.add('is-unmet');
     const gaps = [];
     if (status.missingCourses.length) gaps.push(`needs ${status.missingCourses.join(' + ')}`);
@@ -696,6 +731,21 @@ function buildPrereqLine(course) {
     flag.className = 'course-prereq-flag';
     flag.textContent = `Not yet met — ${gaps.join(', ')}`;
     line.appendChild(flag);
+  }
+
+  // A planned course passed the gate when it was planned, but that verdict
+  // goes stale: moving or un-planning a prerequisite afterwards breaks the
+  // order without touching this row. Trusting the old check would leave the
+  // break invisible on the one row that can show it.
+  if (course.status === 'planned') {
+    const blockers = planBlockers(course);
+    if (blockers.length) {
+      line.classList.add('is-unmet');
+      const flag = document.createElement('span');
+      flag.className = 'course-prereq-flag';
+      flag.textContent = `Order broken — ${blockers.join(' ')}`;
+      line.appendChild(flag);
+    }
   }
 
   return line;
@@ -760,6 +810,9 @@ function buildCourseRow(course) {
   statusSelect.className = `status-${course.status || 'none'}`;
   statusSelect.addEventListener('change', () => {
     const previous = course.status;
+    // Read the plan's existing breaks first, so the notice below can name only
+    // what this edit broke rather than re-reporting what was already wrong.
+    const brokenBefore = brokenPlanCodes();
     course.status = statusSelect.value;
 
     // Elective pools allow only a fixed number of units toward the degree,
@@ -772,9 +825,11 @@ function buildCourseRow(course) {
     const blockers = course.status === 'planned' ? planBlockers(course) : [];
 
     if (overflow || blockers.length) {
-      showNotice(overflow || `Cannot plan ${course.code} yet: ${blockers.join('; ')}`);
+      showNotice(overflow || `Cannot plan ${course.code} yet: ${blockers.join(' ')}`);
       course.status = previous;
       statusSelect.value = previous;
+    } else {
+      reportNewlyBroken(course, brokenBefore);
     }
 
     statusSelect.className = `status-${course.status || 'none'}`;
@@ -815,14 +870,17 @@ function buildCourseRow(course) {
 
   termInput.addEventListener('change', () => {
     const previous = course.term;
+    const brokenBefore = brokenPlanCodes();
     course.term = termInput.value;
 
     // Moving a planned course can break the ordering its prerequisites rely on.
     const blockers = course.status === 'planned' ? planBlockers(course) : [];
     if (blockers.length) {
-      showNotice(`Cannot move ${course.code} to ${course.term || 'no term'}: ${blockers.join('; ')}`);
+      showNotice(`Cannot move ${course.code} to ${course.term || 'no term'}: ${blockers.join(' ')}`);
       course.term = previous;
       termInput.value = previous;
+    } else {
+      reportNewlyBroken(course, brokenBefore);
     }
 
     saveCourses();
