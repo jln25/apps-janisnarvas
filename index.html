@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Janis Narvas | Apps</title>
 <meta name="description" content="Free study tools for students: an assignment tracker with calendar view, a tag-based reading notebook that exports to Obsidian, and a UPOU BAMS degree planner. No login required and your data stays in your browser.">
+<!-- Second line of defence, matching Copy Cat and Word Bank. The page builds
+     every piece of your text with createElement and textContent, and this
+     makes that structural rather than a habit: no inline script can run,
+     nothing loads from an origin not listed here, and the only addresses the
+     page may call are its own and Google Analytics.
+     Without require-trusted-types-for, which Copy Cat does enforce: nav.js and
+     theme.js set innerHTML from their own hardcoded strings, so enforcing it
+     on a page that loads them would break the nav and the theme toggle
+     without catching anything. Copy Cat writes its own nav, so it can. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; connect-src https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.googletagmanager.com https://*.g.doubleclick.net https://*.google.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <link rel="canonical" href="https://apps.janisnarvas.com/">
 
 <!-- Open Graph / social sharing -->
@@ -77,18 +87,18 @@
   ]
 }
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4.11.1">
-<link rel="icon" type="image/png" sizes="512x512" href="icons/favicon-512.png?v=4.11.1">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4.11.1">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=4.12.0">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/favicon-512.png?v=4.12.0">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4.12.0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="shared.css?v=4.11.1">
-<link rel="stylesheet" href="style.css?v=4.11.1">
+<link rel="stylesheet" href="shared.css?v=4.12.0">
+<link rel="stylesheet" href="style.css?v=4.12.0">
 <!-- Loaded in <head> so the theme is set before first paint (no light flash). -->
-<script src="theme.js?v=4.11.1"></script>
+<script src="theme.js?v=4.12.0"></script>
 <!-- Google Analytics (GA4) -->
-<script src="analytics.js?v=4.11.1"></script>
+<script src="analytics.js?v=4.12.0"></script>
 </head>
 <body>
 
@@ -107,7 +117,7 @@
         Free, no accounts needed, and your work stays in your browser.
       </p>
     </div>
-    <img class="home-hero-mark" src="icons/yasu.png?v=4.11.1" alt="" aria-hidden="true">
+    <img class="home-hero-mark" src="icons/yasu.png?v=4.12.0" alt="" aria-hidden="true">
   </div>
 </header>
 
@@ -124,8 +134,8 @@
 <!-- Licensing bar, filled in by sitebar.js. -->
 <footer class="site-bar"></footer>
 
-<script src="script.js?v=4.11.1"></script>
-<script src="nav.js?v=4.11.1"></script>
-<script src="sitebar.js?v=4.11.1"></script>
+<script src="script.js?v=4.12.0"></script>
+<script src="nav.js?v=4.12.0"></script>
+<script src="sitebar.js?v=4.12.0"></script>
 </body>
 </html>
