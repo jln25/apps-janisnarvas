@@ -82,15 +82,53 @@
 
   /* ---------- Helpers ---------- */
 
+  /* Everything on the page that shows a word is built with this. Text is only
+     ever set as textContent, so a word containing <script> or any other markup
+     is shown as the characters themselves and never parsed. Attribute names
+     are checked against a list rather than passed through: an unrecognised one
+     throws instead of quietly becoming an onclick or an href, which is the way
+     a safe builder usually stops being safe. */
+  const ALLOWED_ATTRS = /^(?:id|type|title|label|hidden|value|role|data-[a-z-]+|aria-[a-z-]+)$/;
+
   function el(tag, props = {}, children = []) {
     const node = document.createElement(tag);
     Object.entries(props).forEach(([k, v]) => {
       if (k === 'class') node.className = v;
-      else if (k === 'text') node.textContent = v;
-      else node.setAttribute(k, v);
+      else if (k === 'text') node.textContent = asText(v);
+      else if (ALLOWED_ATTRS.test(k)) node.setAttribute(k, asText(v));
+      else throw new Error(`el(): attribute "${k}" is not allowed`);
     });
     children.forEach((c) => c && node.appendChild(c));
     return node;
+  }
+
+  /* ---------- Text cleaning ----------
+     Anything typed, pasted, or handed back by Datamuse is treated as text and
+     nothing else. Control codes, zero-width characters and bidirectional
+     overrides are stripped: the overrides matter most, because they reorder
+     how text is displayed without changing what is stored, so a word can be
+     made to read as something other than what gets copied. */
+  const INVISIBLE_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
+  const MAX_SEARCH = 80;
+  const MAX_WORD = 60;
+
+  /** Any value, as safe single-line text. Non-strings become ''. */
+  function asText(value, max = MAX_WORD) {
+    if (typeof value !== 'string') return typeof value === 'number' ? String(value) : '';
+    return value.replace(/\s+/g, ' ').replace(INVISIBLE_RE, '').trim().slice(0, max);
+  }
+
+  /** Clean the search box in place, keeping the caret where the user left it. */
+  function cleanSearchField() {
+    const raw = els.input.value;
+    const clean = raw.replace(/\r\n?|\n/g, ' ').replace(INVISIBLE_RE, '').slice(0, MAX_SEARCH);
+    if (clean === raw) return;
+    const caret = els.input.selectionStart ?? raw.length;
+    els.input.value = clean;
+    try {
+      const to = Math.min(caret, clean.length);
+      els.input.setSelectionRange(to, to);
+    } catch { /* type="search" refuses setSelectionRange in some browsers */ }
   }
 
   let toastTimer;
@@ -380,8 +418,14 @@
 
       const buckets = { adjectives: [], verbs: [], nouns: [], other: [] };
       const seen = new Set();
-      lists.flat().forEach(({ word, tags = [] }) => {
-        if (seen.has(word)) return;
+      // Datamuse is somebody else's server, so its reply is input like any
+      // other: only strings get through, cleaned, and a reply that is not a
+      // list of objects yields nothing rather than throwing.
+      const entries = lists.flat().filter((r) => r && typeof r === 'object');
+      entries.forEach((entry) => {
+        const word = asText(entry.word);
+        const tags = Array.isArray(entry.tags) ? entry.tags : [];
+        if (!word || seen.has(word)) return;
         seen.add(word);
         if (tags.includes('adj')) buckets.adjectives.push(word);
         else if (tags.includes('v')) buckets.verbs.push(word);
@@ -494,12 +538,14 @@
 
   els.form.addEventListener('submit', (e) => {
     e.preventDefault();
+    cleanSearchField();
     search();
   });
 
   // A suggestion chosen from the list fires `input` with an exact value;
   // ordinary typing only hides an old "no match" message.
   els.input.addEventListener('input', (e) => {
+    cleanSearchField();
     const fromList = e.inputType === 'insertReplacementText' || !e.inputType;
     const q = els.input.value.trim().toLowerCase();
     const isTerm = WORDS.some((c) => [c.name, ...(c.aliases || [])].some((t) => t.toLowerCase() === q));
