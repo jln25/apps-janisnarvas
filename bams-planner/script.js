@@ -161,7 +161,14 @@ function showNotice(message) {
    Only courses that count toward the total carry a grade: PE and NSTP are
    excludeFromTotal, and are excluded from GWA for the same reason. */
 
-const GRADE_OPTIONS = ['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '4.00', '5.00', 'INC', 'DRP'];
+const GRADE_OPTIONS = ['1.00', '1.25', '1.50', '1.75', '2.00', '2.25', '2.50', '2.75', '3.00', '4.00', '5.00', 'INC', 'DRP', 'CRD'];
+
+/* CRD is for a course credited from another programme on transfer. It is
+   finished and its units count toward the degree, but it carries no UPOU
+   grade and never will, so it has to be distinguishable from a course whose
+   grade simply has not been typed in yet -- otherwise the dashboard nags
+   forever about something that is already settled. */
+const GRADE_LABELS = { INC: 'INC', DRP: 'DRP', CRD: 'Credited' };
 
 function countsForGwa(course) {
   return !course.excludeFromTotal;
@@ -174,9 +181,17 @@ function computeGwa() {
   let unitsWeighted = 0;
   let units = 0;
   let awaiting = 0;
+  let credited = 0;
 
   courses.forEach((c) => {
     if (!countsForGwa(c) || c.status !== 'completed') return;
+    // Credited units still count toward the degree -- that is computeDashboard's
+    // job, which goes by status and ignores the grade -- but they carry no mark
+    // to average, so they are counted apart from a grade still to be entered.
+    if (c.grade === 'CRD') {
+      credited += 1;
+      return;
+    }
     const numeric = parseFloat(c.grade);
     if (Number.isNaN(numeric)) {
       awaiting += 1;
@@ -187,7 +202,7 @@ function computeGwa() {
   });
 
   if (!units) return null;
-  return { gwa: unitsWeighted / units, units, awaiting };
+  return { gwa: unitsWeighted / units, units, awaiting, credited };
 }
 
 /* ---------- Dashboard math ---------- */
@@ -254,6 +269,10 @@ function renderGwa() {
   if (result.awaiting) {
     parts.push(`${result.awaiting} completed course${result.awaiting === 1 ? '' : 's'} still ungraded`);
   }
+  // Said separately from "still ungraded": these are not waiting for anything.
+  if (result.credited) {
+    parts.push(`${result.credited} credited course${result.credited === 1 ? '' : 's'} carry units but no grade`);
+  }
   els.dashboardGwaNote.textContent = parts.join(' \u00b7 ');
 }
 
@@ -281,8 +300,15 @@ function renderDashboard() {
     card.innerHTML = `
       <div class="dashboard-group-name">${group}</div>
       <div class="dashboard-group-units">${completed} / ${required} units</div>
-      <div class="progress-bar${completed === 0 ? ' is-empty' : ''}"><div class="progress-bar-fill" style="width:${groupPct}%; background: var(--color-${GROUP_SLUG[group]})"></div></div>
+      <div class="progress-bar${completed === 0 ? ' is-empty' : ''}"><div class="progress-bar-fill"></div></div>
     `;
+    // Set through the style property, not a style="" attribute in the markup
+    // above: the Content Security Policy blocks inline style attributes, and a
+    // blocked width leaves the bar at its full track width -- a bar reading
+    // 100% for a category with nothing done in it.
+    const fill = card.querySelector('.progress-bar-fill');
+    fill.style.width = `${groupPct}%`;
+    fill.style.background = `var(--color-${GROUP_SLUG[group]})`;
     els.dashboardGroups.appendChild(card);
   });
 
@@ -296,8 +322,9 @@ function renderDashboard() {
     div.innerHTML = `
       <div class="dashboard-group-name">${item.code}</div>
       <div class="dashboard-group-units">${item.completed} / ${item.units} units</div>
-      <div class="progress-bar${item.completed === 0 ? ' is-empty' : ''}"><div class="progress-bar-fill" style="width:${pctItem}%"></div></div>
+      <div class="progress-bar${item.completed === 0 ? ' is-empty' : ''}"><div class="progress-bar-fill"></div></div>
     `;
+    div.querySelector('.progress-bar-fill').style.width = `${pctItem}%`;
     els.dashboardNongwaList.appendChild(div);
   });
 }
@@ -906,7 +933,7 @@ function buildCourseRow(course) {
     ['', ...GRADE_OPTIONS].forEach((g) => {
       const opt = document.createElement('option');
       opt.value = g;
-      opt.textContent = g || 'No grade';
+      opt.textContent = g ? (GRADE_LABELS[g] || g) : 'No grade';
       if (g === (course.grade || '')) opt.selected = true;
       gradeSelect.appendChild(opt);
     });

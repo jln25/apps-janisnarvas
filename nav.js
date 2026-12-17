@@ -14,7 +14,7 @@
 
 (() => {
   // Bumped with the rest of the site's assets.
-  const ASSET_V = '4.12.0';
+  const ASSET_V = '4.13.1';
 
   /* Grouped by who the tool is for. The same split is drawn on the home page
      by TOOLS in script.js — a new tool goes in both, as it always has. */
