@@ -238,6 +238,14 @@ body {
    page. Sticks to the top so the way out of a tool is always one click away.
    Collapses to a hamburger at 640px, matching the grid's breakpoint. */
 
+/* The nav is sticky and 61px tall, so a jump to #some-heading would otherwise
+   park the heading underneath it and start the reader at the second line.
+   Applied to :target rather than to every [id], so it only affects following a
+   link to an anchor and leaves the apps' own scrollIntoView calls alone. */
+:target {
+  scroll-margin-top: 80px;
+}
+
 .site-nav {
   position: sticky;
   top: 0;

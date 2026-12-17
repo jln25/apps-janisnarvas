@@ -16,7 +16,7 @@
   const SITE = 'https://janisnarvas.com';
 
   // Bumped with the rest of the site's assets; see the README.
-  const ASSET_V = '4.13.2';
+  const ASSET_V = '4.13.4';
 
   const SOCIALS = [
     { href: 'mailto:jlnarvas2@up.edu.ph', icon: 'email.png', label: 'Email' },
